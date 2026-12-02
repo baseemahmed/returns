@@ -150,6 +150,56 @@
   .modal p{margin:0 0 18px;font-size:13.5px;color:var(--ink-2)}
   .modal .acts{display:flex;gap:8px;justify-content:flex-end}
   .btn-danger{background:var(--red);color:#fff;font-weight:600;font-size:13.5px;padding:9px 16px}
+
+  /* ============ تكبير الخط العام ============ */
+  body{font-size:17px}
+  .wrap{max-width:1120px}
+  .logo{width:52px;height:52px;font-size:23px;border-radius:14px}
+  h1{font-size:25px}
+  .sub{font-size:15px}
+  .pill{font-size:14px;padding:6px 13px}
+  .card-h{font-size:17.5px;margin-bottom:16px}
+  .hint{font-size:13.5px}
+  label{font-size:14px}
+  input[type=text],input[type=number],select{font-size:17px;padding:12px 14px;border-radius:11px}
+  .btn-primary{font-size:17px;padding:13px 28px}
+  .btn-green{font-size:16px;padding:12px 24px}
+  .btn-ghost{font-size:15px;padding:9px 16px}
+  .btn-sm{font-size:14px;padding:6px 11px}
+  .combo input{padding-inline-end:42px}
+  .combo-btn{font-size:13px;padding:8px 11px}
+  .combo-list{max-height:280px}
+  .combo-opt{font-size:16.5px;padding:10px 12px}
+  .stat{padding:16px 18px}
+  .stat .n{font-size:33px}
+  .stat .l{font-size:14px}
+  .tab{font-size:16px;padding:10px 19px}
+  .grp-head{padding:16px 20px;gap:12px}
+  .grp-name{font-size:17px}
+  .chip{font-size:14px;padding:4px 12px}
+  .caret{font-size:13px}
+  .grp-body{padding:0 20px 14px}
+  .row{font-size:16.5px;padding:10px 0;gap:12px}
+  .row .w{font-size:14px}
+  .row .d{font-size:13.5px}
+  .bar-row{padding:9px 0;grid-template-columns:minmax(110px,180px) 1fr auto}
+  .bar-row .nm{font-size:16px}
+  .track{height:13px}
+  .bar-row .vl{font-size:15px;min-width:78px}
+  .search{max-width:280px}
+  .sel{max-width:230px}
+  .empty{font-size:16px;padding:46px 20px}
+  .foot{font-size:13px}
+  .note{font-size:14.5px;padding:12px 16px}
+  .daysbox > div{width:130px}
+  .setup ol{font-size:16px}
+  .card-pad{padding:20px}
+  .modal{max-width:430px;padding:24px}
+  .modal h3{font-size:19px}
+  .modal p{font-size:16px}
+  .btn-danger{font-size:16px;padding:11px 19px}
+  #toast{font-size:15px;padding:12px 22px}
+  code{font-size:14px}
 </style>
 </head>
 <body>
@@ -190,6 +240,9 @@
    تجدهما في:  Supabase → Project Settings → API
    ============================================================ */
 var SUPABASE_URL = "https://curhscpzhyqmggoskgto.supabase.co";
+/* المفتاح العام: Publishable key الذي يبدأ بـ sb_publishable_
+   (أو المفتاح القديم anon الذي يبدأ بـ eyJ). لا تضع Secret key هنا أبداً.
+   تجده في: Project Settings ← API ← Publishable key */
 var SUPABASE_ANON_KEY = "sb_publishable_2fK3tJMSlIIm68Nyd7R-zA_tgGLH9Si";
 /* ============================================================ */
 
@@ -254,7 +307,9 @@ function lsSet(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
 
 /* ===================== طبقة الاتصال ===================== */
 function cfg(){
-  var u = (SUPABASE_URL || lsGet("sb_url") || "").trim().replace(/\/+$/, "");
+  var u = (SUPABASE_URL || lsGet("sb_url") || "").trim()
+            .replace(/\/+$/, "")
+            .replace(/\/rest\/v1$/, "");   /* يقبل العنوان كاملاً أو الأساسي */
   var k = (SUPABASE_ANON_KEY || lsGet("sb_key") || "").trim();
   return {url: u, key: k, ok: !!(u && k)};
 }
@@ -262,7 +317,10 @@ async function api(path, opts){
   var c = cfg();
   if (!c.ok) throw new Error("no-config");
   opts = opts || {};
-  var h = {"apikey": c.key, "Authorization": "Bearer " + c.key};
+  /* المفتاح الجديد (sb_publishable_…) يُرسل في apikey فقط،
+     والمفتاح القديم (eyJ…) يُرسل أيضاً في Authorization */
+  var h = {"apikey": c.key};
+  if (c.key.indexOf("eyJ") === 0) h["Authorization"] = "Bearer " + c.key;
   if (opts.body) h["Content-Type"] = "application/json";
   if (opts.prefer) h["Prefer"] = opts.prefer;
   var res = await fetch(c.url + "/rest/v1/" + path, {
@@ -511,7 +569,7 @@ function renderSetup(){
   [
     "افتح supabase.com وأنشئ حساباً مجانياً ثم مشروعاً جديداً.",
     "من القائمة الجانبية: SQL Editor ← New query، والصق محتوى ملف supabase.sql ثم اضغط Run.",
-    "من Project Settings ← API انسخ قيمة Project URL وقيمة anon public key.",
+    "من Project Settings ← API انسخ Project URL، ثم المفتاح العام Publishable key (يبدأ بـ sb_publishable_). لا تستخدم Secret key.",
     "الصقهما في الخانتين أدناه واضغط حفظ."
   ].forEach(function(t){ ol.appendChild(el("li", null, t)); });
   c.appendChild(ol);
@@ -527,11 +585,11 @@ function renderSetup(){
   c.appendChild(f1);
 
   var f2 = el("div", "f");
-  var l2 = el("label", null, "anon public key");
+  var l2 = el("label", null, "Publishable key (أو anon القديم)");
   l2.setAttribute("for", "sbk");
   f2.appendChild(l2);
   var i2 = document.createElement("input");
-  i2.type = "text"; i2.id = "sbk"; i2.dir = "ltr"; i2.placeholder = "eyJhbGciOi...";
+  i2.type = "text"; i2.id = "sbk"; i2.dir = "ltr"; i2.placeholder = "sb_publishable_...";
   i2.value = lsGet("sb_key");
   f2.appendChild(i2);
   c.appendChild(f2);
@@ -541,6 +599,10 @@ function renderSetup(){
   b.onclick = function(){
     var u = i1.value.trim(), k = i2.value.trim();
     if (!u || !k){ toast("املأ الخانتين"); return; }
+    if (k.indexOf("sb_secret") === 0){
+      toast("هذا مفتاح سري — استخدم Publishable key بدلاً منه");
+      return;
+    }
     lsSet("sb_url", u); lsSet("sb_key", k);
     SUPABASE_URL = u; SUPABASE_ANON_KEY = k;
     showSetup = false;
