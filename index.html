@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مرتجعات الأدوية — تجميع وتحليل المخازن</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --red:#C8102E; --red-soft:#FDECEE;
+    --green:#0F9D63; --green-soft:#E8F7F0;
+    --ink:#16181D; --ink-2:#5A6069; --ink-3:#8A9099;
+    --bg:#F6F6F4; --card:#FFFFFF; --line:#E6E6E2;
+    --amber:#B8860B; --amber-soft:#FBF3E0;
+    --r:14px; --shadow:0 1px 2px rgba(16,18,22,.05), 0 8px 24px rgba(16,18,22,.05);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --red:#FF6B7A; --red-soft:#2A1618;
+      --green:#4ED39B; --green-soft:#13241D;
+      --ink:#F0F1F2; --ink-2:#A8AEB6; --ink-3:#787F88;
+      --bg:#121316; --card:#1A1C20; --line:#2A2D33;
+      --amber:#E8B84B; --amber-soft:#272013;
+      --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"IBM Plex Sans Arabic","Cairo",system-ui,sans-serif;
+    background:var(--bg); color:var(--ink);
+    -webkit-font-smoothing:antialiased; line-height:1.6;
+  }
+  .wrap{max-width:1040px;margin:0 auto;padding:22px 18px 72px}
+
+  header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+  .logo{width:44px;height:44px;border-radius:12px;background:var(--red);display:grid;place-items:center;color:#fff;font-weight:700;font-size:19px;flex:none}
+  h1{font-size:20px;font-weight:700;margin:0;letter-spacing:-.2px}
+  .sub{font-size:13px;color:var(--ink-2);margin:0}
+  .hgroup{display:flex;gap:8px;align-items:center;margin-inline-start:auto;flex-wrap:wrap}
+  .pill{font-size:12px;font-weight:600;padding:5px 11px;border-radius:999px;background:var(--line);color:var(--ink-2);white-space:nowrap}
+  .pill.ok{background:var(--green-soft);color:var(--green)}
+  .pill.err{background:var(--red-soft);color:var(--red)}
+  .pill.wait{background:var(--amber-soft);color:var(--amber)}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+  .card-pad{padding:18px}
+  .card-h{font-size:14px;font-weight:700;margin:0 0 14px}
+  .hint{font-size:11.5px;color:var(--ink-3);margin:8px 0 0}
+
+  form.add{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end}
+  @media (max-width:620px){ form.add{grid-template-columns:1fr} }
+  label{display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin-bottom:6px}
+  input[type=text],input[type=number],select{
+    width:100%;padding:10px 12px;font:inherit;font-size:14px;color:var(--ink);
+    background:var(--bg);border:1px solid var(--line);border-radius:10px;outline:none;
+  }
+  input:focus,select:focus{border-color:var(--red);background:var(--card)}
+  button{font:inherit;cursor:pointer;border:none;border-radius:10px;transition:opacity .15s}
+  button:hover{opacity:.88}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .btn-primary{background:var(--red);color:#fff;font-weight:600;font-size:14px;padding:11px 26px;width:100%}
+  .btn-green{background:var(--green);color:#fff;font-weight:600;font-size:13.5px;padding:10px 20px}
+  .btn-ghost{background:transparent;color:var(--ink-2);border:1px solid var(--line);font-size:13px;padding:7px 13px;font-weight:500}
+  .btn-ghost.danger{color:var(--red);border-color:var(--red-soft)}
+  .btn-ghost.amber{color:var(--amber);border-color:var(--amber-soft)}
+  .btn-sm{background:transparent;color:var(--ink-3);font-size:12px;padding:4px 8px;border-radius:7px}
+  .btn-sm:hover{background:var(--red-soft);color:var(--red);opacity:1}
+
+  .combo{position:relative}
+  .combo input{padding-inline-end:36px}
+  .combo-btn{position:absolute;inset-inline-end:5px;top:50%;transform:translateY(-50%);background:transparent;color:var(--ink-3);font-size:11px;padding:7px 9px;border-radius:7px}
+  .combo-btn:hover{background:var(--bg);opacity:1}
+  .combo-list{
+    position:absolute;z-index:40;inset-inline:0;top:calc(100% + 4px);margin:0;padding:4px;
+    list-style:none;background:var(--card);border:1px solid var(--line);border-radius:10px;
+    box-shadow:var(--shadow);max-height:220px;overflow-y:auto;
+  }
+  .combo-opt{padding:8px 10px;border-radius:7px;font-size:13.5px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .combo-opt.active,.combo-opt:hover{background:var(--red-soft);color:var(--red)}
+  .combo-new{color:var(--green);font-weight:600}
+  .combo-new.active,.combo-new:hover{background:var(--green-soft);color:var(--green)}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}
+  @media (max-width:640px){ .stats{grid-template-columns:repeat(2,1fr)} }
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+  .stat .n{font-size:26px;font-weight:700;letter-spacing:-.6px;line-height:1.2}
+  .stat .l{font-size:12px;color:var(--ink-2);font-weight:500}
+
+  nav.tabs{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
+  .tab{background:transparent;color:var(--ink-2);font-size:13.5px;font-weight:600;padding:8px 15px;border-radius:999px;border:1px solid transparent}
+  .tab[aria-selected=true]{background:var(--card);color:var(--ink);border-color:var(--line);box-shadow:var(--shadow)}
+
+  .grp{border-bottom:1px solid var(--line)}
+  .grp:last-child{border-bottom:none}
+  .grp-head{display:flex;align-items:center;gap:10px;padding:14px 18px;cursor:pointer;background:none;width:100%;text-align:start;border-radius:0;flex-wrap:wrap}
+  .grp-head:hover{background:var(--bg);opacity:1}
+  .grp-name{font-weight:600;font-size:14.5px;flex:1;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chip{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--red-soft);color:var(--red);white-space:nowrap;flex:none}
+  .chip.g{background:var(--green-soft);color:var(--green)}
+  .chip.a{background:var(--amber-soft);color:var(--amber)}
+  .chip.n{background:var(--line);color:var(--ink-3)}
+  .caret{color:var(--ink-3);font-size:11px;flex:none}
+  .grp-body{padding:0 18px 12px}
+
+  .row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px dashed var(--line);font-size:13.5px}
+  .row:first-child{border-top:none}
+  .row.arch .m{color:var(--ink-3);text-decoration:line-through}
+  .row .m{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row .w{color:var(--ink-3);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:38%}
+  .row .d{color:var(--ink-3);font-size:11.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  @media (max-width:560px){ .row .d{display:none} }
+
+  .bar-row{display:grid;grid-template-columns:minmax(90px,150px) 1fr auto;gap:12px;align-items:center;padding:7px 0}
+  .bar-row .nm{font-size:13.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .track{height:10px;background:var(--bg);border-radius:999px;overflow:hidden}
+  .fill{height:100%;background:var(--red);border-radius:999px}
+  .fill.g{background:var(--green)}
+  .bar-row .vl{font-size:12.5px;font-weight:600;color:var(--ink-2);font-variant-numeric:tabular-nums;min-width:62px;text-align:end}
+
+  .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .toolbar .sp{margin-inline-start:auto}
+  .search{max-width:240px}
+  .sel{max-width:200px;width:auto}
+  .empty{text-align:center;padding:40px 20px;color:var(--ink-3);font-size:13.5px}
+  .foot{margin-top:26px;font-size:11.5px;color:var(--ink-3);text-align:center}
+  .wform{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+  .wform > div:first-child{flex:1;min-width:200px}
+  .note{background:var(--amber-soft);color:var(--amber);font-size:12.5px;font-weight:500;padding:10px 14px;border-radius:10px;margin:0 0 14px}
+  .daysbox{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+  .daysbox > div{width:110px}
+  .setup ol{padding-inline-start:20px;margin:0 0 16px;font-size:13.5px;color:var(--ink-2)}
+  .setup li{margin-bottom:8px}
+  .setup .f{margin-bottom:12px}
+  code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:12.5px;font-family:ui-monospace,monospace;direction:ltr;display:inline-block}
+
+  #toast{
+    position:fixed;inset-inline:0;bottom:20px;margin:auto;width:max-content;max-width:90%;
+    background:var(--ink);color:var(--bg);font-size:13px;font-weight:500;
+    padding:10px 18px;border-radius:999px;opacity:0;transform:translateY(8px);
+    transition:.22s;pointer-events:none;z-index:60;
+  }
+  #toast.show{opacity:1;transform:none}
+  #ovl{position:fixed;inset:0;background:rgba(10,11,13,.5);display:none;place-items:center;padding:20px;z-index:70}
+  #ovl.show{display:grid}
+  .modal{background:var(--card);border-radius:var(--r);padding:22px;max-width:380px;width:100%;box-shadow:var(--shadow)}
+  .modal h3{margin:0 0 8px;font-size:16px}
+  .modal p{margin:0 0 18px;font-size:13.5px;color:var(--ink-2)}
+  .modal .acts{display:flex;gap:8px;justify-content:flex-end}
+  .btn-danger{background:var(--red);color:#fff;font-weight:600;font-size:13.5px;padding:9px 16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="logo">ر</div>
+    <div>
+      <h1>مرتجعات الأدوية</h1>
+      <p class="sub">تسجيل الأدوية المرتجعة وتجميعها لكل مخزن مع تحليل المخازن</p>
+    </div>
+    <div class="hgroup">
+      <button class="btn-ghost" id="cfgBtn" type="button">إعدادات الاتصال</button>
+      <span class="pill wait" id="status">جارٍ الاتصال…</span>
+    </div>
+  </header>
+
+  <div id="app"></div>
+  <p class="foot">البيانات محفوظة في قاعدة بيانات Supabase — تظهر لكل من يفتح الصفحة من أي جهاز.</p>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="ovl">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
+    <h3 id="mt"></h3>
+    <p id="mb"></p>
+    <div class="acts">
+      <button class="btn-ghost" id="mNo">إلغاء</button>
+      <button class="btn-danger" id="mYes">تأكيد</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   إعدادات الاتصال بـ Supabase
+   ضع هنا رابط المشروع والمفتاح العام (anon) بين علامتي التنصيص.
+   تجدهما في:  Supabase → Project Settings → API
+   ============================================================ */
+var SUPABASE_URL = "https://curhscpzhyqmggoskgto.supabase.co";
+var SUPABASE_ANON_KEY = "sb_publishable_2fK3tJMSlIIm68Nyd7R-zA_tgGLH9Si";
+/* ============================================================ */
+
+var DAY = 86400000;
+var items = [], stores = [], resetDays = 4;
+var ready = false, archiving = false, loading = false, showSetup = false;
+var activeTab = "warehouses";
+var openGroups = {};
+var searchQ = "", whFilterGroups = "", whFilterLog = "", viewMode = "active";
+
+/* ===================== أدوات ===================== */
+function el(tag, cls, text){
+  var n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined && text !== null) n.textContent = String(text);
+  return n;
+}
+function num(n){ return Number(n || 0).toLocaleString("ar-EG"); }
+function setStatus(txt, kind){
+  var p = document.getElementById("status");
+  p.textContent = txt;
+  p.className = "pill " + (kind || "");
+}
+var toastT;
+function toast(msg){
+  var t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastT);
+  toastT = setTimeout(function(){ t.classList.remove("show"); }, 3200);
+}
+var pendingAction = null;
+function confirmBox(title, body, onYes, yesLabel){
+  document.getElementById("mt").textContent = title;
+  document.getElementById("mb").textContent = body;
+  document.getElementById("mYes").textContent = yesLabel || "تأكيد المسح";
+  pendingAction = onYes;
+  document.getElementById("ovl").classList.add("show");
+}
+document.getElementById("mNo").onclick = function(){
+  document.getElementById("ovl").classList.remove("show");
+  pendingAction = null;
+};
+document.getElementById("ovl").onclick = function(e){
+  if (e.target === this) document.getElementById("mNo").click();
+};
+document.getElementById("mYes").onclick = function(){
+  var a = pendingAction;
+  document.getElementById("ovl").classList.remove("show");
+  pendingAction = null;
+  if (a) a();
+};
+function fmtDate(iso){
+  try{
+    var d = new Date(iso);
+    if (isNaN(d)) return "";
+    return d.toLocaleDateString("ar-EG", {day:"2-digit", month:"2-digit", year:"2-digit"});
+  }catch(e){ return ""; }
+}
+function lsGet(k){ try{ return localStorage.getItem(k) || ""; }catch(e){ return ""; } }
+function lsSet(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+
+/* ===================== طبقة الاتصال ===================== */
+function cfg(){
+  var u = (SUPABASE_URL || lsGet("sb_url") || "").trim().replace(/\/+$/, "");
+  var k = (SUPABASE_ANON_KEY || lsGet("sb_key") || "").trim();
+  return {url: u, key: k, ok: !!(u && k)};
+}
+async function api(path, opts){
+  var c = cfg();
+  if (!c.ok) throw new Error("no-config");
+  opts = opts || {};
+  var h = {"apikey": c.key, "Authorization": "Bearer " + c.key};
+  if (opts.body) h["Content-Type"] = "application/json";
+  if (opts.prefer) h["Prefer"] = opts.prefer;
+  var res = await fetch(c.url + "/rest/v1/" + path, {
+    method: opts.method || "GET",
+    headers: h,
+    body: opts.body ? JSON.stringify(opts.body) : undefined
+  });
+  var txt = await res.text();
+  if (!res.ok) throw new Error("HTTP " + res.status + " — " + txt.slice(0, 200));
+  return txt ? JSON.parse(txt) : null;
+}
+function inList(ids){
+  return "(" + ids.map(function(x){ return '"' + String(x).replace(/"/g, "") + '"'; }).join(",") + ")";
+}
+function mapReturn(d){
+  return {
+    id: d.id,
+    medicine: String(d.medicine == null ? "" : d.medicine),
+    warehouse: String(d.warehouse == null ? "" : d.warehouse),
+    createdAt: String(d.created_at == null ? "" : d.created_at),
+    archived: d.archived === true,
+    demo: d.demo === true
+  };
+}
+async function loadAll(quiet){
+  if (loading) return;
+  var c = cfg();
+  if (!c.ok){ showSetup = true; setStatus("يحتاج إعداد الاتصال", "wait"); render(); return; }
+  loading = true;
+  try{
+    var r = await api("returns?select=*&order=created_at.desc&limit=5000");
+    items = (r || []).map(mapReturn);
+    var w = await api("warehouses?select=*&order=name.asc&limit=2000");
+    stores = (w || []).map(function(d){ return {id: d.id, name: String(d.name || "").trim(), demo: d.demo === true}; })
+                      .filter(function(x){ return x.name; });
+    try{
+      var s = await api("settings?select=*&id=eq.1");
+      if (s && s[0] && Number(s[0].reset_days) > 0) resetDays = Math.round(Number(s[0].reset_days));
+    }catch(e){}
+    ready = true;
+    showSetup = false;
+    setStatus("متصل بقاعدة البيانات", "ok");
+    render();
+    autoArchive();
+  }catch(e){
+    ready = false;
+    if (String(e.message) === "no-config"){ showSetup = true; setStatus("يحتاج إعداد الاتصال", "wait"); }
+    else { setStatus("تعذّر الاتصال بقاعدة البيانات", "err"); if (!quiet) toast("خطأ في الاتصال: " + e.message); }
+    render();
+  }
+  loading = false;
+}
+
+/* ===================== التصفير التلقائي ===================== */
+function activeItems(){ return items.filter(function(it){ return !it.archived; }); }
+function lastEntryOf(rows){
+  var last = 0;
+  for (var i = 0; i < rows.length; i++){
+    var t = Date.parse(rows[i].createdAt);
+    if (t && t > last) last = t;
+  }
+  return last;
+}
+function daysLeftOf(rows){
+  var last = lastEntryOf(rows);
+  if (!last) return null;
+  return Math.ceil(resetDays - (Date.now() - last) / DAY);
+}
+async function archiveRows(rows){
+  if (!rows.length) return 0;
+  await api("returns?id=in." + inList(rows.map(function(r){ return r.id; })), {
+    method: "PATCH",
+    prefer: "return=minimal",
+    body: {archived: true, archived_at: new Date().toISOString()}
+  });
+  return rows.length;
+}
+async function autoArchive(){
+  if (!ready || archiving) return;
+  var due = groupsOf(activeItems()).filter(function(x){
+    var d = daysLeftOf(x.rows);
+    return d !== null && d <= 0;
+  });
+  if (!due.length) return;
+  archiving = true;
+  try{
+    var total = 0, names = [];
+    for (var i = 0; i < due.length; i++){
+      total += await archiveRows(due[i].rows);
+      names.push(due[i].name);
+    }
+    if (total){
+      toast("تصفير تلقائي: " + names.join("، ") + " — " + num(total) + " صنف انتقل إلى الأرشيف");
+      await loadAll(true);
+    }
+  }catch(e){ toast("تعذّر التصفير التلقائي"); }
+  archiving = false;
+}
+async function resetWarehouseNow(name, rows){
+  try{
+    var n = await archiveRows(rows);
+    toast("تم تصفير « " + name + " » (" + num(n) + " صنف إلى الأرشيف)");
+    await loadAll(true);
+  }catch(e){ toast("تعذّر التصفير"); }
+}
+
+/* ===================== المخازن ===================== */
+function storeNames(){
+  var seen = {}, out = [];
+  for (var i = 0; i < stores.length; i++){
+    if (!seen[stores[i].name]){ seen[stores[i].name] = 1; out.push(stores[i].name); }
+  }
+  for (var j = 0; j < items.length; j++){
+    var w = items[j].warehouse;
+    if (w && !seen[w]){ seen[w] = 1; out.push(w); }
+  }
+  out.sort(function(a,b){ return a.localeCompare(b, "ar"); });
+  return out;
+}
+function storeExists(name){
+  var n = name.trim();
+  for (var i = 0; i < stores.length; i++) if (stores[i].name === n) return true;
+  return false;
+}
+async function addStore(name, quiet, isDemo){
+  var n = name.trim();
+  if (!n) return;
+  if (storeExists(n)){ if (!quiet) toast("هذا المخزن مُسجّل بالفعل"); return; }
+  try{
+    await api("warehouses", {method: "POST", prefer: "return=minimal,resolution=ignore-duplicates",
+      body: {name: n, demo: !!isDemo}});
+    if (!quiet) toast("تمت إضافة المخزن « " + n + " »");
+    await loadAll(true);
+  }catch(e){ if (!quiet) toast("تعذّر إضافة المخزن"); }
+}
+async function delStore(id, name){
+  try{
+    await api("warehouses?id=eq." + encodeURIComponent(id), {method: "DELETE", prefer: "return=minimal"});
+    toast("تم حذف « " + name + " » من قائمة المخازن");
+    await loadAll(true);
+  }catch(e){ toast("تعذّر الحذف"); }
+}
+async function saveResetDays(n){
+  try{
+    await api("settings", {method: "POST", prefer: "return=minimal,resolution=merge-duplicates",
+      body: {id: 1, reset_days: n, updated_at: new Date().toISOString()}});
+    resetDays = n;
+    toast("تم ضبط التصفير على " + num(n) + " يوم");
+    await loadAll(true);
+  }catch(e){ toast("تعذّر حفظ الإعداد"); }
+}
+
+/* ===================== المرتجعات ===================== */
+async function addReturn(med, wh){
+  await api("returns", {method: "POST", prefer: "return=minimal", body: {medicine: med, warehouse: wh}});
+  if (!storeExists(wh)) await addStore(wh, true);
+  await loadAll(true);
+}
+async function delOne(id, name){
+  try{
+    await api("returns?id=eq." + encodeURIComponent(id), {method: "DELETE", prefer: "return=minimal"});
+    toast("تم مسح « " + name + " »");
+    await loadAll(true);
+  }catch(e){ toast("تعذّر المسح"); }
+}
+async function delMany(ids, msg){
+  try{
+    await api("returns?id=in." + inList(ids), {method: "DELETE", prefer: "return=minimal"});
+    toast(msg);
+    await loadAll(true);
+  }catch(e){ toast("تعذّر المسح"); }
+}
+
+/* ===================== بيانات تجريبية ===================== */
+var DEMO_STORES = ["مخزن سيدي بشر", "مخزن العصافرة", "مخزن سموحة", "مخزن القاهرة", "مخزن مرسى مطروح"];
+var DEMO_ROWS = [
+  ["أوجمنتين 1 جم", 0, 0], ["كونجستال", 0, 0], ["بانادول اكسترا", 0, 0],
+  ["فيتاماونت بلس", 0, 0], ["أوجمنتين 1 جم", 0, 0],
+  ["أوجمنتين 1 جم", 1, 1], ["كونجستال", 1, 1], ["زنكتون شراب", 1, 1], ["بروفين 400", 1, 1],
+  ["أوجمنتين 1 جم", 2, 2], ["كونجستال", 2, 2], ["سيتال أقراص", 2, 2],
+  ["بانادول اكسترا", 3, 6], ["أنتينال", 3, 6], ["ديكلوفيناك", 3, 6]
+];
+async function seedDemo(){
+  try{
+    var ws = DEMO_STORES.map(function(n){ return {name: n, demo: true}; });
+    await api("warehouses", {method: "POST", prefer: "return=minimal,resolution=ignore-duplicates", body: ws});
+    var rows = DEMO_ROWS.map(function(row, i){
+      return {
+        medicine: row[0], warehouse: DEMO_STORES[row[1]],
+        created_at: new Date(Date.now() - row[2] * DAY + i * 60000).toISOString(),
+        archived: false, demo: true
+      };
+    });
+    await api("returns", {method: "POST", prefer: "return=minimal", body: rows});
+    toast("تمت إضافة " + num(rows.length) + " صنف تجريبي في " + num(DEMO_STORES.length) + " مخزن");
+    await loadAll(true);
+  }catch(e){ toast("تعذّرت إضافة البيانات التجريبية: " + e.message); }
+}
+async function clearDemo(){
+  try{
+    await api("returns?demo=is.true", {method: "DELETE", prefer: "return=minimal"});
+    await api("warehouses?demo=is.true", {method: "DELETE", prefer: "return=minimal"});
+    toast("تم مسح كل البيانات التجريبية");
+    await loadAll(true);
+  }catch(e){ toast("تعذّر المسح"); }
+}
+
+/* ===================== التجميع ===================== */
+function groupsOf(list){
+  var map = {}, order = [];
+  for (var i = 0; i < list.length; i++){
+    var it = list[i];
+    if (!map[it.warehouse]){ map[it.warehouse] = {name: it.warehouse, rows: []}; order.push(it.warehouse); }
+    map[it.warehouse].rows.push(it);
+  }
+  var out = order.map(function(k){ return map[k]; });
+  out.sort(function(a,b){ return b.rows.length - a.rows.length; });
+  return out;
+}
+function countActiveFor(name){
+  var c = 0, a = activeItems();
+  for (var i = 0; i < a.length; i++) if (a[i].warehouse === name) c++;
+  return c;
+}
+
+/* ===================== الواجهة ===================== */
+var app = document.getElementById("app");
+
+function render(){
+  app.textContent = "";
+  if (showSetup) return renderSetup();
+  app.appendChild(buildAddCard());
+  app.appendChild(buildStats());
+  app.appendChild(buildTabs());
+  var panel = el("section", "card");
+  panel.id = "panel";
+  app.appendChild(panel);
+  renderPanel();
+}
+
+/* --- شاشة الإعداد --- */
+function renderSetup(){
+  var c = el("section", "card card-pad setup");
+  c.appendChild(el("h2", "card-h", "إعداد الاتصال بقاعدة البيانات"));
+  var ol = document.createElement("ol");
+  [
+    "افتح supabase.com وأنشئ حساباً مجانياً ثم مشروعاً جديداً.",
+    "من القائمة الجانبية: SQL Editor ← New query، والصق محتوى ملف supabase.sql ثم اضغط Run.",
+    "من Project Settings ← API انسخ قيمة Project URL وقيمة anon public key.",
+    "الصقهما في الخانتين أدناه واضغط حفظ."
+  ].forEach(function(t){ ol.appendChild(el("li", null, t)); });
+  c.appendChild(ol);
+
+  var f1 = el("div", "f");
+  var l1 = el("label", null, "Project URL");
+  l1.setAttribute("for", "sbu");
+  f1.appendChild(l1);
+  var i1 = document.createElement("input");
+  i1.type = "text"; i1.id = "sbu"; i1.dir = "ltr"; i1.placeholder = "https://xxxxx.supabase.co";
+  i1.value = lsGet("sb_url");
+  f1.appendChild(i1);
+  c.appendChild(f1);
+
+  var f2 = el("div", "f");
+  var l2 = el("label", null, "anon public key");
+  l2.setAttribute("for", "sbk");
+  f2.appendChild(l2);
+  var i2 = document.createElement("input");
+  i2.type = "text"; i2.id = "sbk"; i2.dir = "ltr"; i2.placeholder = "eyJhbGciOi...";
+  i2.value = lsGet("sb_key");
+  f2.appendChild(i2);
+  c.appendChild(f2);
+
+  var b = el("button", "btn-green", "حفظ والاتصال");
+  b.type = "button";
+  b.onclick = function(){
+    var u = i1.value.trim(), k = i2.value.trim();
+    if (!u || !k){ toast("املأ الخانتين"); return; }
+    lsSet("sb_url", u); lsSet("sb_key", k);
+    SUPABASE_URL = u; SUPABASE_ANON_KEY = k;
+    showSetup = false;
+    setStatus("جارٍ الاتصال…", "wait");
+    loadAll();
+  };
+  c.appendChild(b);
+  c.appendChild(el("p", "hint", "ما تحفظه هنا يبقى على هذا الجهاز وحده. لكي تعمل الصفحة لكل الموظفين دون إعداد، ضع القيمتين داخل ملف index.html في أعلى قسم السكربت."));
+  app.appendChild(c);
+}
+
+document.getElementById("cfgBtn").onclick = function(){
+  showSetup = !showSetup;
+  render();
+};
+
+/* --- نموذج الإضافة --- */
+var whInput, whListEl, whOpen = false, whIdx = -1, whOpts = [];
+
+function buildAddCard(){
+  var sec = el("section", "card card-pad");
+  sec.appendChild(el("h2", "card-h", "إضافة صنف مرتجع"));
+  var form = el("form", "add");
+  form.autocomplete = "off";
+
+  var d1 = el("div");
+  var l1 = el("label", null, "اسم الدواء");
+  l1.setAttribute("for", "med");
+  d1.appendChild(l1);
+  var med = document.createElement("input");
+  med.type = "text"; med.id = "med"; med.placeholder = "مثال: أوجمنتين 1 جم"; med.required = true;
+  d1.appendChild(med);
+  form.appendChild(d1);
+
+  var d2 = el("div");
+  var l2 = el("label", null, "المخزن المرتجع إليه");
+  l2.setAttribute("for", "wh");
+  d2.appendChild(l2);
+  var combo = el("div", "combo");
+  whInput = document.createElement("input");
+  whInput.type = "text"; whInput.id = "wh"; whInput.required = true;
+  whInput.placeholder = "اكتب أول حروف المخزن…";
+  whInput.setAttribute("role", "combobox");
+  whInput.setAttribute("aria-expanded", "false");
+  whInput.setAttribute("aria-controls", "whlb");
+  whInput.setAttribute("aria-autocomplete", "list");
+  combo.appendChild(whInput);
+  var tg = el("button", "combo-btn", "▼");
+  tg.type = "button";
+  tg.tabIndex = -1;
+  tg.setAttribute("aria-label", "إظهار قائمة المخازن");
+  combo.appendChild(tg);
+  whListEl = document.createElement("ul");
+  whListEl.className = "combo-list"; whListEl.id = "whlb";
+  whListEl.setAttribute("role", "listbox");
+  whListEl.hidden = true;
+  combo.appendChild(whListEl);
+  d2.appendChild(combo);
+  form.appendChild(d2);
+
+  var d3 = el("div");
+  var btn = el("button", "btn-primary", "إضافة");
+  btn.type = "submit";
+  d3.appendChild(btn);
+  form.appendChild(d3);
+
+  whOpen = false; whIdx = -1; whOpts = [];
+  whInput.addEventListener("input", function(){ openCombo(true); });
+  whInput.addEventListener("focus", function(){ if (whInput.value.trim()) openCombo(true); });
+  whInput.addEventListener("blur", function(){ setTimeout(closeCombo, 140); });
+  whInput.addEventListener("keydown", function(e){
+    if (e.key === "ArrowDown"){
+      e.preventDefault();
+      if (!whOpen){ openCombo(whInput.value.trim() !== ""); setActive(0); }
+      else setActive(whIdx + 1);
+    } else if (e.key === "ArrowUp"){
+      e.preventDefault();
+      if (whOpen) setActive(whIdx - 1);
+    } else if (e.key === "Enter"){
+      if (whOpen && whIdx >= 0){
+        e.preventDefault();
+        var node = whListEl.children[whIdx];
+        if (node && node.classList.contains("combo-new")) addStore(whOpts[whIdx]);
+        pick(whOpts[whIdx]);
+      }
+    } else if (e.key === "Escape"){
+      if (whOpen){ e.preventDefault(); closeCombo(); }
+    }
+  });
+  tg.onclick = function(){
+    if (whOpen) closeCombo();
+    else { openCombo(false); whInput.focus(); setActive(0); }
+  };
+
+  form.onsubmit = async function(ev){
+    ev.preventDefault();
+    if (!ready){ toast("لا يوجد اتصال بقاعدة البيانات"); return; }
+    var m = med.value.trim(), w = whInput.value.trim();
+    if (!m || !w){ toast("اكتب اسم الدواء والمخزن"); return; }
+    btn.disabled = true;
+    closeCombo();
+    try{
+      await addReturn(m, w);
+      openGroups[w] = true;
+      toast("تمت إضافة « " + m + " »");
+      var mm = document.getElementById("med");
+      if (mm){ mm.value = ""; mm.focus(); }
+    }catch(e){ toast("تعذّر الحفظ: " + e.message); }
+    btn.disabled = false;
+  };
+
+  sec.appendChild(form);
+  sec.appendChild(el("p", "hint", "اكتب أول حروف المخزن ثم اضغط سهم ↓ للتنقل في القائمة و Enter للاختيار."));
+  return sec;
+}
+
+function closeCombo(){
+  if (!whListEl) return;
+  whOpen = false; whIdx = -1; whOpts = [];
+  whListEl.hidden = true;
+  whListEl.textContent = "";
+  whInput.setAttribute("aria-expanded", "false");
+  whInput.removeAttribute("aria-activedescendant");
+}
+function setActive(i){
+  var nodes = whListEl.children;
+  if (!nodes.length) return;
+  if (i < 0) i = nodes.length - 1;
+  if (i >= nodes.length) i = 0;
+  whIdx = i;
+  for (var k = 0; k < nodes.length; k++) nodes[k].classList.toggle("active", k === i);
+  whInput.setAttribute("aria-activedescendant", nodes[i].id);
+  nodes[i].scrollIntoView({block: "nearest"});
+}
+function pick(name){
+  whInput.value = name;
+  closeCombo();
+  whInput.focus();
+}
+function openCombo(useFilter){
+  var q = useFilter ? whInput.value.trim() : "";
+  var all = storeNames();
+  whOpts = q ? all.filter(function(n){
+    return n.indexOf(q) !== -1 || n.toLowerCase().indexOf(q.toLowerCase()) !== -1;
+  }) : all;
+  whListEl.textContent = "";
+  var i, li;
+  for (i = 0; i < whOpts.length; i++){
+    li = el("li", "combo-opt", whOpts[i]);
+    li.id = "whopt" + i;
+    li.setAttribute("role", "option");
+    (function(nm){ li.addEventListener("mousedown", function(e){ e.preventDefault(); pick(nm); }); })(whOpts[i]);
+    whListEl.appendChild(li);
+  }
+  if (q && whOpts.indexOf(q) === -1){
+    li = el("li", "combo-opt combo-new", "+ إضافة « " + q + " » كمخزن جديد");
+    li.id = "whopt" + whOpts.length;
+    li.setAttribute("role", "option");
+    li.addEventListener("mousedown", function(e){ e.preventDefault(); addStore(q); pick(q); });
+    whListEl.appendChild(li);
+    whOpts.push(q);
+  }
+  if (!whListEl.children.length){ closeCombo(); return; }
+  whListEl.hidden = false;
+  whOpen = true;
+  whIdx = -1;
+  whInput.setAttribute("aria-expanded", "true");
+}
+
+/* --- الإحصائيات --- */
+function buildStats(){
+  var act = activeItems();
+  var g = groupsOf(act);
+  var top = g.length ? g[0] : null;
+  var meds = {}, mc = 0;
+  for (var i = 0; i < act.length; i++){
+    if (!meds[act[i].medicine]){ meds[act[i].medicine] = 1; mc++; }
+  }
+  var data = [
+    ["أصناف حالية (غير مؤرشفة)", num(act.length)],
+    ["أدوية مختلفة حالياً", num(mc)],
+    ["مخازن مسجّلة", num(storeNames().length)],
+    ["أكثر مخزن حالياً", top ? top.name : "—"]
+  ];
+  var host = el("div", "stats");
+  for (var j = 0; j < data.length; j++){
+    var c = el("div", "stat");
+    var n = el("div", "n", data[j][1]);
+    if (j === 3) n.style.fontSize = "16px";
+    c.appendChild(n);
+    c.appendChild(el("div", "l", data[j][0]));
+    host.appendChild(c);
+  }
+  return host;
+}
+
+/* --- التبويبات --- */
+function buildTabs(){
+  var nav = el("nav", "tabs");
+  nav.setAttribute("role", "tablist");
+  [["warehouses","المرتجعات حسب المخزن"],["log","كل الأصناف"],["analysis","التحليل"],["manage","قاعدة بيانات المخازن"]]
+  .forEach(function(pair){
+    var b = el("button", "tab", pair[1]);
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", activeTab === pair[0] ? "true" : "false");
+    b.onclick = function(){ activeTab = pair[0]; render(); };
+    nav.appendChild(b);
+  });
+  return nav;
+}
+
+function renderPanel(){
+  var p = document.getElementById("panel");
+  if (!p) return;
+  p.textContent = "";
+  if (activeTab === "manage") return renderManage(p);
+  if (!ready){
+    p.appendChild(el("div", "empty", "لا يوجد اتصال بقاعدة البيانات."));
+    return;
+  }
+  if (!items.length){
+    p.appendChild(el("div", "empty", "لا توجد أصناف بعد — ابدأ بإضافة أول دواء مرتجع من الأعلى."));
+    return;
+  }
+  if (activeTab === "warehouses") return renderWarehouses(p);
+  if (activeTab === "log") return renderLog(p);
+  return renderAnalysis(p);
+}
+
+function rowNode(it, showWarehouse){
+  var r = el("div", "row" + (it.archived ? " arch" : ""));
+  r.appendChild(el("span", "m", it.medicine));
+  if (showWarehouse) r.appendChild(el("span", "w", it.warehouse));
+  if (it.archived) r.appendChild(el("span", "chip n", "مؤرشف"));
+  if (it.demo) r.appendChild(el("span", "chip n", "تجريبي"));
+  r.appendChild(el("span", "d", fmtDate(it.createdAt)));
+  var x = el("button", "btn-sm", "مسح");
+  x.type = "button";
+  x.setAttribute("aria-label", "مسح " + it.medicine);
+  x.onclick = function(){
+    confirmBox("مسح صنف", "سيتم مسح « " + it.medicine + " » نهائياً.",
+      function(){ delOne(it.id, it.medicine); });
+  };
+  r.appendChild(x);
+  return r;
+}
+
+/* --- المرتجعات حسب المخزن --- */
+function renderWarehouses(p){
+  var head = el("div", "card-pad");
+  head.style.paddingBottom = "0";
+  var bar = el("div", "toolbar");
+  var s = document.createElement("input");
+  s.type = "text"; s.className = "search"; s.placeholder = "فلترة باسم المخزن…";
+  s.value = whFilterGroups;
+  s.oninput = function(){ whFilterGroups = s.value; draw(); };
+  bar.appendChild(s);
+  var info = el("span", "hint", "التصفير التلقائي بعد " + num(resetDays) + " يوم من آخر إدخال.");
+  info.style.margin = "0";
+  bar.appendChild(info);
+  head.appendChild(bar);
+  p.appendChild(head);
+
+  var body = el("div");
+  p.appendChild(body);
+
+  function draw(){
+    body.textContent = "";
+    var q = whFilterGroups.trim();
+    var g = groupsOf(activeItems()).filter(function(x){
+      return !q || x.name.indexOf(q) !== -1 || x.name.toLowerCase().indexOf(q.toLowerCase()) !== -1;
+    });
+    if (!g.length){
+      body.appendChild(el("div", "empty", q ? "لا مخزن يطابق الفلترة." : "كل المخازن مُصفّرة حالياً — لا أصناف جارية."));
+      return;
+    }
+    g.forEach(function(grp){
+      var wrap = el("div", "grp");
+      var isOpen = !!openGroups[grp.name];
+      var dl = daysLeftOf(grp.rows);
+
+      var h = el("button", "grp-head");
+      h.type = "button";
+      h.setAttribute("aria-expanded", isOpen ? "true" : "false");
+      h.appendChild(el("span", "caret", isOpen ? "▾" : "◂"));
+      h.appendChild(el("span", "grp-name", grp.name));
+      h.appendChild(el("span", "chip", num(grp.rows.length) + " صنف"));
+      if (dl !== null){
+        h.appendChild(el("span", dl <= 1 ? "chip a" : "chip g",
+          dl <= 0 ? "يُصفّر الآن" : ("يُصفّر بعد " + num(dl) + " يوم")));
+      }
+      h.onclick = function(){ openGroups[grp.name] = !openGroups[grp.name]; draw(); };
+      wrap.appendChild(h);
+
+      if (isOpen){
+        var bd = el("div", "grp-body");
+        grp.rows.forEach(function(it){ bd.appendChild(rowNode(it, false)); });
+        var tb = el("div", "toolbar");
+        tb.style.margin = "12px 0 0";
+        var rst = el("button", "btn-ghost amber", "تصفير هذا المخزن الآن");
+        rst.type = "button";
+        rst.onclick = function(){
+          confirmBox("تصفير « " + grp.name + " »",
+            "سينتقل " + num(grp.rows.length) + " صنف إلى الأرشيف ويعود عدّاد المخزن إلى صفر. البيانات تبقى محفوظة في تبويب التحليل.",
+            function(){ resetWarehouseNow(grp.name, grp.rows); }, "تأكيد التصفير");
+        };
+        tb.appendChild(rst);
+        var clr = el("button", "btn-ghost danger", "مسح نهائي لهذه الأصناف");
+        clr.type = "button";
+        clr.onclick = function(){
+          confirmBox("مسح نهائي من « " + grp.name + " »",
+            "سيتم مسح " + num(grp.rows.length) + " صنف نهائياً من قاعدة البيانات. لا يمكن التراجع.",
+            function(){ delMany(grp.rows.map(function(r){ return r.id; }), "تم المسح النهائي"); });
+        };
+        tb.appendChild(clr);
+        bd.appendChild(tb);
+        wrap.appendChild(bd);
+      }
+      body.appendChild(wrap);
+    });
+  }
+  draw();
+}
+
+/* --- كل الأصناف --- */
+function renderLog(p){
+  var pad = el("div", "card-pad");
+  var bar = el("div", "toolbar");
+
+  var sel = document.createElement("select");
+  sel.className = "sel";
+  sel.setAttribute("aria-label", "فلترة باسم المخزن");
+  var o0 = document.createElement("option");
+  o0.value = ""; o0.textContent = "كل المخازن";
+  sel.appendChild(o0);
+  storeNames().forEach(function(n){
+    var o = document.createElement("option");
+    o.value = n; o.textContent = n;
+    sel.appendChild(o);
+  });
+  sel.value = whFilterLog;
+  sel.onchange = function(){ whFilterLog = sel.value; draw(); };
+  bar.appendChild(sel);
+
+  var vm = document.createElement("select");
+  vm.className = "sel";
+  vm.setAttribute("aria-label", "الحالة");
+  [["active","الأصناف الحالية"],["archived","المؤرشفة"],["all","الكل"]].forEach(function(pair){
+    var o = document.createElement("option");
+    o.value = pair[0]; o.textContent = pair[1];
+    vm.appendChild(o);
+  });
+  vm.value = viewMode;
+  vm.onchange = function(){ viewMode = vm.value; draw(); };
+  bar.appendChild(vm);
+
+  var s = document.createElement("input");
+  s.type = "text"; s.className = "search"; s.placeholder = "ابحث باسم الدواء…";
+  s.value = searchQ;
+  s.oninput = function(){ searchQ = s.value; draw(); };
+  bar.appendChild(s);
+  pad.appendChild(bar);
+
+  var listHost = el("div");
+  pad.appendChild(listHost);
+  p.appendChild(pad);
+
+  function draw(){
+    listHost.textContent = "";
+    var q = searchQ.trim();
+    var rows = items.filter(function(it){
+      if (viewMode === "active" && it.archived) return false;
+      if (viewMode === "archived" && !it.archived) return false;
+      if (whFilterLog && it.warehouse !== whFilterLog) return false;
+      if (q && it.medicine.indexOf(q) === -1 && it.warehouse.indexOf(q) === -1) return false;
+      return true;
+    });
+
+    var tb = el("div", "toolbar");
+    var cnt = el("span", "hint", "النتائج: " + num(rows.length) + " صنف");
+    cnt.style.margin = "0";
+    tb.appendChild(cnt);
+    if (rows.length){
+      var dl = el("button", "btn-ghost danger", "مسح النتائج الظاهرة نهائياً");
+      dl.type = "button";
+      dl.classList.add("sp");
+      dl.onclick = function(){
+        confirmBox("مسح النتائج الظاهرة",
+          "سيتم مسح " + num(rows.length) + " صنف نهائياً من قاعدة البيانات. لا يمكن التراجع.",
+          function(){ delMany(rows.map(function(r){ return r.id; }), "تم مسح النتائج"); });
+      };
+      tb.appendChild(dl);
+    }
+    listHost.appendChild(tb);
+
+    if (!rows.length){ listHost.appendChild(el("div", "empty", "لا نتائج مطابقة.")); return; }
+    rows.forEach(function(it){ listHost.appendChild(rowNode(it, true)); });
+  }
+  draw();
+}
+
+/* --- قاعدة بيانات المخازن --- */
+function renderManage(p){
+  var pad = el("div", "card-pad");
+  pad.appendChild(el("h2", "card-h", "المخازن المسجّلة"));
+
+  var form = el("form", "wform");
+  var fld = el("div");
+  var lb = el("label", null, "اسم المخزن");
+  lb.setAttribute("for", "newStore");
+  fld.appendChild(lb);
+  var inp = document.createElement("input");
+  inp.type = "text"; inp.id = "newStore"; inp.placeholder = "مثال: مخزن سيدي بشر"; inp.autocomplete = "off";
+  fld.appendChild(inp);
+  form.appendChild(fld);
+  var ab = el("button", "btn-green", "إضافة مخزن");
+  ab.type = "submit";
+  form.appendChild(ab);
+  form.onsubmit = function(e){
+    e.preventDefault();
+    if (!ready){ toast("لا يوجد اتصال بقاعدة البيانات"); return; }
+    var v = inp.value.trim();
+    if (!v){ toast("اكتب اسم المخزن"); return; }
+    addStore(v);
+    inp.value = "";
+  };
+  pad.appendChild(form);
+
+  var dbox = el("div", "daysbox");
+  dbox.style.marginTop = "16px";
+  var dfld = el("div");
+  var dlb = el("label", null, "التصفير بعد (أيام)");
+  dlb.setAttribute("for", "rdays");
+  dfld.appendChild(dlb);
+  var dinp = document.createElement("input");
+  dinp.type = "number"; dinp.id = "rdays"; dinp.min = "1"; dinp.max = "365"; dinp.value = String(resetDays);
+  dfld.appendChild(dinp);
+  dbox.appendChild(dfld);
+  var dbtn = el("button", "btn-ghost", "حفظ المدة");
+  dbtn.type = "button";
+  dbtn.onclick = function(){
+    var n = parseInt(dinp.value, 10);
+    if (!(n > 0)){ toast("اكتب عدد أيام صحيحاً"); return; }
+    saveResetDays(n);
+  };
+  dbox.appendChild(dbtn);
+  pad.appendChild(dbox);
+  pad.appendChild(el("p", "hint", "عند مرور " + num(resetDays) + " يوم على آخر إدخال في مخزن، تنتقل أصنافه تلقائياً إلى الأرشيف ويعود عدّاده إلى صفر، وتبقى البيانات محفوظة للتحليل."));
+
+  var demoCount = items.filter(function(x){ return x.demo; }).length;
+  var dmbox = el("div");
+  dmbox.style.marginTop = "18px";
+  dmbox.style.paddingTop = "16px";
+  dmbox.style.borderTop = "1px solid var(--line)";
+  dmbox.appendChild(el("h2", "card-h", "بيانات تجريبية للفحص"));
+  var dmbar = el("div", "toolbar");
+  var sbtn = el("button", "btn-ghost", "إضافة بيانات تجريبية");
+  sbtn.type = "button";
+  sbtn.onclick = function(){
+    confirmBox("إضافة بيانات تجريبية",
+      "سيُضاف ٥ مخازن و١٥ صنفاً بتواريخ متفرقة لفحص التجميع والفلترة والتصفير التلقائي.",
+      function(){ seedDemo(); }, "إضافة");
+  };
+  dmbar.appendChild(sbtn);
+  if (demoCount){
+    var cbtn = el("button", "btn-ghost danger", "مسح البيانات التجريبية (" + num(demoCount) + ")");
+    cbtn.type = "button";
+    cbtn.onclick = function(){
+      confirmBox("مسح البيانات التجريبية",
+        "سيتم مسح البيانات التجريبية فقط. بياناتك الحقيقية لن تتأثر.",
+        function(){ clearDemo(); });
+    };
+    dmbar.appendChild(cbtn);
+  }
+  dmbox.appendChild(dmbar);
+  pad.appendChild(dmbox);
+  p.appendChild(pad);
+
+  if (!stores.length){
+    p.appendChild(el("div", "empty", "لا توجد مخازن مسجّلة بعد — أضف أول مخزن من الأعلى."));
+    return;
+  }
+  var inner = el("div", "card-pad");
+  inner.style.borderTop = "1px solid var(--line)";
+  var fbar = el("div", "toolbar");
+  var fs = document.createElement("input");
+  fs.type = "text"; fs.className = "search"; fs.placeholder = "فلترة باسم المخزن…";
+  fbar.appendChild(fs);
+  inner.appendChild(fbar);
+  var rowsHost = el("div");
+  inner.appendChild(rowsHost);
+
+  function draw(){
+    rowsHost.textContent = "";
+    var q = fs.value.trim();
+    var list = stores.filter(function(st){
+      return !q || st.name.indexOf(q) !== -1 || st.name.toLowerCase().indexOf(q.toLowerCase()) !== -1;
+    });
+    if (!list.length){ rowsHost.appendChild(el("div", "empty", "لا مخزن يطابق الفلترة.")); return; }
+    list.forEach(function(st){
+      var c = countActiveFor(st.name);
+      var r = el("div", "row");
+      r.appendChild(el("span", "m", st.name));
+      r.appendChild(el("span", c ? "chip" : "chip n", c ? (num(c) + " صنف حالي") : "مُصفّر"));
+      if (st.demo) r.appendChild(el("span", "chip n", "تجريبي"));
+      var x = el("button", "btn-sm", "حذف");
+      x.type = "button";
+      x.setAttribute("aria-label", "حذف المخزن " + st.name);
+      x.onclick = function(){
+        confirmBox("حذف المخزن من القائمة",
+          c ? ("سيُحذف « " + st.name + " » من قائمة المخازن فقط، وتبقى " + num(c) + " صنف مسجّلة عليه كما هي.")
+            : ("سيُحذف « " + st.name + " » من قائمة المخازن."),
+          function(){ delStore(st.id, st.name); }, "تأكيد الحذف");
+      };
+      r.appendChild(x);
+      rowsHost.appendChild(r);
+    });
+  }
+  fs.oninput = draw;
+  draw();
+  p.appendChild(inner);
+}
+
+/* --- التحليل --- */
+function renderAnalysis(p){
+  var g = groupsOf(items);
+  var total = items.length || 1;
+
+  var s1 = el("div", "card-pad");
+  s1.appendChild(el("h2", "card-h", "ترتيب المخازن حسب عدد الأصناف المرتجعة"));
+  s1.appendChild(el("p", "note", "التحليل محسوب على كل التاريخ، بما في ذلك الأصناف التي صُفّرت وانتقلت إلى الأرشيف."));
+  var max = g[0] ? g[0].rows.length : 1;
+  g.forEach(function(grp){
+    var c = grp.rows.length;
+    var r = el("div", "bar-row");
+    r.appendChild(el("div", "nm", grp.name));
+    var t = el("div", "track");
+    var f = el("div", "fill");
+    f.style.width = Math.max(2, Math.round(c / max * 100)) + "%";
+    t.appendChild(f);
+    r.appendChild(t);
+    r.appendChild(el("div", "vl", num(c) + " · " + Math.round(c / total * 100) + "٪"));
+    s1.appendChild(r);
+  });
+  p.appendChild(s1);
+
+  var medMap = {};
+  for (var i = 0; i < items.length; i++){
+    medMap[items[i].medicine] = (medMap[items[i].medicine] || 0) + 1;
+  }
+  var meds = Object.keys(medMap).map(function(k){ return {name: k, c: medMap[k]}; });
+  meds.sort(function(a, b){ return b.c - a.c; });
+  var repeated = meds.filter(function(m){ return m.c > 1; });
+  var showMeds = (repeated.length ? repeated : meds).slice(0, 10);
+
+  var s2 = el("div", "card-pad");
+  s2.style.borderTop = "1px solid var(--line)";
+  s2.appendChild(el("h2", "card-h", repeated.length ? "أكثر الأدوية تكراراً في المرتجعات" : "الأدوية المرتجعة"));
+  var mmax = showMeds[0] ? showMeds[0].c : 1;
+  showMeds.forEach(function(m){
+    var r = el("div", "bar-row");
+    r.appendChild(el("div", "nm", m.name));
+    var t = el("div", "track");
+    var f = el("div", "fill g");
+    f.style.width = Math.max(2, Math.round(m.c / mmax * 100)) + "%";
+    t.appendChild(f);
+    r.appendChild(t);
+    r.appendChild(el("div", "vl", num(m.c) + " مرة"));
+    s2.appendChild(r);
+  });
+  p.appendChild(s2);
+
+  var s3 = el("div", "card-pad");
+  s3.style.borderTop = "1px solid var(--line)";
+  s3.appendChild(el("h2", "card-h", "خلاصة"));
+  var lines = [];
+  if (g[0]) lines.push("أكثر مخزن تُرتجع إليه الأدوية: " + g[0].name + " بعدد " + num(g[0].rows.length) + " صنف (" + Math.round(g[0].rows.length / total * 100) + "٪ من الإجمالي).");
+  if (g.length > 1) lines.push("أقل مخزن: " + g[g.length - 1].name + " بعدد " + num(g[g.length - 1].rows.length) + " صنف.");
+  if (repeated.length) lines.push("أكثر دواء مرتجع تكراراً: " + repeated[0].name + " (" + num(repeated[0].c) + " مرة).");
+  lines.push("متوسط عدد الأصناف لكل مخزن: " + num(Math.round(items.length / g.length)) + ".");
+  lines.push("أصناف حالية: " + num(activeItems().length) + " · مؤرشفة: " + num(items.length - activeItems().length) + ".");
+  lines.forEach(function(t){
+    var li = el("p", null, "• " + t);
+    li.style.margin = "0 0 6px";
+    li.style.fontSize = "13.5px";
+    li.style.color = "var(--ink-2)";
+    s3.appendChild(li);
+  });
+  p.appendChild(s3);
+}
+
+/* ===================== التشغيل ===================== */
+render();
+loadAll();
+setInterval(function(){ if (ready && !document.hidden) loadAll(true); }, 30000);
+</script>
+</body>
+</html>
