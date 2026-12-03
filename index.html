@@ -200,6 +200,17 @@
   .btn-danger{font-size:16px;padding:11px 19px}
   #toast{font-size:15px;padding:12px 22px}
   code{font-size:14px}
+
+  /* ============ تمييز أصناف المخزن ============ */
+  .grp-body{padding-top:4px}
+  .grp-body .row{
+    background:var(--bg);
+    border-top:none;
+    border-radius:10px;
+    padding:10px 14px;
+    margin-bottom:5px;
+  }
+  .grp-body .toolbar{margin-top:14px}
 </style>
 </head>
 <body>
@@ -476,7 +487,6 @@ async function saveResetDays(n){
 /* ===================== المرتجعات ===================== */
 async function addReturn(med, wh){
   await api("returns", {method: "POST", prefer: "return=minimal", body: {medicine: med, warehouse: wh}});
-  if (!storeExists(wh)) await addStore(wh, true);
   await loadAll(true);
 }
 async function delOne(id, name){
@@ -684,8 +694,6 @@ function buildAddCard(){
     } else if (e.key === "Enter"){
       if (whOpen && whIdx >= 0){
         e.preventDefault();
-        var node = whListEl.children[whIdx];
-        if (node && node.classList.contains("combo-new")) addStore(whOpts[whIdx]);
         pick(whOpts[whIdx]);
       }
     } else if (e.key === "Escape"){
@@ -702,6 +710,10 @@ function buildAddCard(){
     if (!ready){ toast("لا يوجد اتصال بقاعدة البيانات"); return; }
     var m = med.value.trim(), w = whInput.value.trim();
     if (!m || !w){ toast("اكتب اسم الدواء والمخزن"); return; }
+    if (storeNames().indexOf(w) === -1){
+      toast("هذا المخزن غير مسجّل — أضفه أولاً من تبويب قاعدة بيانات المخازن");
+      return;
+    }
     btn.disabled = true;
     closeCombo();
     try{
@@ -715,7 +727,7 @@ function buildAddCard(){
   };
 
   sec.appendChild(form);
-  sec.appendChild(el("p", "hint", "اكتب أول حروف المخزن ثم اضغط سهم ↓ للتنقل في القائمة و Enter للاختيار."));
+  sec.appendChild(el("p", "hint", "اكتب أول حروف المخزن ثم اضغط سهم ↓ للتنقل في القائمة و Enter للاختيار. تُضاف المخازن الجديدة من تبويب «قاعدة بيانات المخازن» فقط."));
   return sec;
 }
 
@@ -756,14 +768,6 @@ function openCombo(useFilter){
     li.setAttribute("role", "option");
     (function(nm){ li.addEventListener("mousedown", function(e){ e.preventDefault(); pick(nm); }); })(whOpts[i]);
     whListEl.appendChild(li);
-  }
-  if (q && whOpts.indexOf(q) === -1){
-    li = el("li", "combo-opt combo-new", "+ إضافة « " + q + " » كمخزن جديد");
-    li.id = "whopt" + whOpts.length;
-    li.setAttribute("role", "option");
-    li.addEventListener("mousedown", function(e){ e.preventDefault(); addStore(q); pick(q); });
-    whListEl.appendChild(li);
-    whOpts.push(q);
   }
   if (!whListEl.children.length){ closeCombo(); return; }
   whListEl.hidden = false;
@@ -899,7 +903,9 @@ function renderWarehouses(p){
 
       if (isOpen){
         var bd = el("div", "grp-body");
-        grp.rows.forEach(function(it){ bd.appendChild(rowNode(it, false)); });
+        grp.rows.slice().sort(function(a,b){
+          return a.medicine.localeCompare(b.medicine, "ar");
+        }).forEach(function(it){ bd.appendChild(rowNode(it, false)); });
         var tb = el("div", "toolbar");
         tb.style.margin = "12px 0 0";
         var rst = el("button", "btn-ghost amber", "تصفير هذا المخزن الآن");
@@ -910,14 +916,6 @@ function renderWarehouses(p){
             function(){ resetWarehouseNow(grp.name, grp.rows); }, "تأكيد التصفير");
         };
         tb.appendChild(rst);
-        var clr = el("button", "btn-ghost danger", "مسح نهائي لهذه الأصناف");
-        clr.type = "button";
-        clr.onclick = function(){
-          confirmBox("مسح نهائي من « " + grp.name + " »",
-            "سيتم مسح " + num(grp.rows.length) + " صنف نهائياً من قاعدة البيانات. لا يمكن التراجع.",
-            function(){ delMany(grp.rows.map(function(r){ return r.id; }), "تم المسح النهائي"); });
-        };
-        tb.appendChild(clr);
         bd.appendChild(tb);
         wrap.appendChild(bd);
       }
